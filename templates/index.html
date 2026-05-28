@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Authentication</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>User Authentication</h1>
+
+        <!-- Registrering -->
+        <h2>Register</h2>
+        <input type="text" id="register_username" placeholder="Username">
+        <input type="password" id="register_password" placeholder="Password">
+        <button onclick="register()">Register</button>
+        <p id="register_message" class="message"></p>
+        <img id="qr_code" style="display:none; margin-top: 10px;" alt="QR Code for 2FA">
+
+        <!-- Innlogging -->
+        <h2>Login</h2>
+        <input type="text" id="login_username" placeholder="Username">
+        <input type="password" id="login_password" placeholder="Password">
+        <input type="text" id="totp_code" placeholder="2FA Code">
+        <button onclick="login()">Login</button>
+        <p id="login_message" class="message"></p>
+
+        <!-- Login with GitHub -->
+        <h2>Login with GitHub</h2>
+        <a href="/login/github"><button>Login with GitHub</button></a>
+
+    </div>
+
+    <script>
+        async function register() {
+            const username = document.getElementById("register_username").value;
+            const password = document.getElementById("register_password").value;
+
+            const response = await fetch("/register", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ username, password })
+            });
+
+            const data = await response.json();
+            document.getElementById("register_message").innerText = data.message || data.error;
+
+            // Vis QR-koden hvis den finnes i responsen
+            if (data.qr_code) {
+                const qrImage = document.getElementById("qr_code");
+                qrImage.src = data.qr_code;
+                qrImage.style.display = "block";
+            }
+        }
+
+        async function login() {
+            const username = document.getElementById("login_username").value;
+            const password = document.getElementById("login_password").value;
+            const totp_code = document.getElementById("totp_code").value;
+
+            const response = await fetch("/login", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ username, password, totp_code })
+            });
+
+            const data = await response.json();
+            document.getElementById("login_message").innerText = data.message || data.error;
+
+            // Hvis innlogging er vellykket, diriger til dashboard
+        if (data.message === "Logged in successfully with 2FA!") {
+                window.location.href = "/dashboard";
+            }
+        }
+    </script>
+</body>
+</html>
